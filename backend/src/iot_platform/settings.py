@@ -1,0 +1,24 @@
+from __future__ import annotations
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    log_level: str = Field(default="INFO", alias="IOT_LOG_LEVEL")
+
+    database_url: str = Field(default="sqlite:///./iot_platform.db", alias="DATABASE_URL")
+    db_auto_create: bool = Field(default=False, alias="DB_AUTO_CREATE")
+
+    jwt_secret: str = Field(default="change_me", alias="JWT_SECRET")
+    jwt_expires_minutes: int = Field(default=120, alias="JWT_EXPIRES_MINUTES")
+
+    bootstrap_admin_username: str = Field(default="admin", alias="BOOTSTRAP_ADMIN_USERNAME")
+    bootstrap_admin_password: str = Field(default="admin123", alias="BOOTSTRAP_ADMIN_PASSWORD")
+
