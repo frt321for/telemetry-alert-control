@@ -6,7 +6,9 @@ from sqlmodel import Session, SQLModel
 
 from iot_platform.api.routers.auth import router as auth_router
 from iot_platform.api.routers.control import router as control_router
+from iot_platform.api.routers.devices import router as devices_router
 from iot_platform.api.routers.health import router as health_router
+from iot_platform.api.routers.zones import router as zones_router
 from iot_platform.auth.bootstrap import ensure_bootstrap
 from iot_platform.db.engine import create_db_engine
 from iot_platform.logging import configure_logging
@@ -64,6 +66,8 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_router)
     app.include_router(control_router)
+    app.include_router(zones_router)
+    app.include_router(devices_router)
     app.include_router(health_router)
 
     return app
