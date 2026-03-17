@@ -6,6 +6,7 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from sqlmodel import SQLModel
 
+import iot_platform.models  # noqa: F401
 from alembic import context
 
 # this is the Alembic Config object, which provides
@@ -17,15 +18,13 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
+
 def _get_database_url() -> str:
     url = os.environ.get("DATABASE_URL")
     if not url:
         raise RuntimeError("DATABASE_URL is required for Alembic migrations.")
     return url
 
-
-# Import models so that SQLModel.metadata is populated for autogenerate.
-import iot_platform.models  # noqa: F401  # isort: skip
 
 target_metadata = SQLModel.metadata
 

@@ -25,7 +25,10 @@ def get_current_user(
     try:
         payload = decode_access_token(creds.credentials, settings.jwt_secret)
     except jwt.PyJWTError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token") from None
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token",
+        ) from None
 
     sub = payload.get("sub")
     if not isinstance(sub, str) or not sub.isdigit():

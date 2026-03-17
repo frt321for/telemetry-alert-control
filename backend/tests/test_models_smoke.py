@@ -1,4 +1,4 @@
-from sqlmodel import SQLModel, Session
+from sqlmodel import Session, SQLModel
 
 from iot_platform.db.engine import create_db_engine
 from iot_platform.models import Device, Role, User, Zone

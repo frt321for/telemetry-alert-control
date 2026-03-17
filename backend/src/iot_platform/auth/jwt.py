@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 
 
 def create_access_token(*, user_id: int, role: str, secret: str, expires_minutes: int) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
         "role": role,
@@ -18,4 +18,3 @@ def create_access_token(*, user_id: int, role: str, secret: str, expires_minutes
 
 def decode_access_token(token: str, secret: str) -> dict[str, object]:
     return jwt.decode(token, secret, algorithms=["HS256"])
-

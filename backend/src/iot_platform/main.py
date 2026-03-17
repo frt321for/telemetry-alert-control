@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 from fastapi import FastAPI
-from sqlmodel import SQLModel, Session
+from sqlmodel import Session, SQLModel
 
-from iot_platform.logging import configure_logging
 from iot_platform.api.routers.auth import router as auth_router
 from iot_platform.api.routers.control import router as control_router
 from iot_platform.auth.bootstrap import ensure_bootstrap
 from iot_platform.db.engine import create_db_engine
+from iot_platform.logging import configure_logging
 from iot_platform.settings import Settings
 
 
