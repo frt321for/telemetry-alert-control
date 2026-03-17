@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     influx_bucket: str = Field(default="telemetry", alias="INFLUX_BUCKET")
     influx_token: str | None = Field(default=None, alias="INFLUX_TOKEN")
 
+    device_offline_after_seconds: int = Field(default=120, alias="DEVICE_OFFLINE_AFTER_SECONDS")
+
     jwt_secret: str = Field(default="change_me", alias="JWT_SECRET")
     jwt_expires_minutes: int = Field(default=120, alias="JWT_EXPIRES_MINUTES")
 

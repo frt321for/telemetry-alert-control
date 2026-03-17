@@ -1,16 +1,17 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from iot_platform.api.deps import get_session
+from iot_platform.api.deps import get_session, get_settings
 from iot_platform.auth.deps import get_current_user, require_roles
 from iot_platform.auth.models import AuthUser
 from iot_platform.models import Device, Zone
+from iot_platform.settings import Settings
 
 router = APIRouter(prefix="/api/devices", tags=["devices"])
 
@@ -59,6 +60,27 @@ def _to_read(device: Device, zone_key: str | None) -> DeviceRead:
     )
 
 
+def _utcnow_naive() -> datetime:
+    return datetime.now(UTC).replace(tzinfo=None)
+
+
+def _infer_status(
+    *,
+    last_seen_at: datetime | None,
+    now: datetime,
+    offline_after_seconds: int,
+) -> str:
+    if last_seen_at is None:
+        return "offline"
+    if last_seen_at.tzinfo is not None:
+        last_seen_at = last_seen_at.astimezone(UTC).replace(tzinfo=None)
+    return (
+        "online"
+        if (now - last_seen_at) <= timedelta(seconds=offline_after_seconds)
+        else "offline"
+    )
+
+
 @router.get("")
 def list_devices(
     zone_key: str | None = None,
@@ -68,7 +90,11 @@ def list_devices(
     offset: int = Query(default=0, ge=0),
     _user: AuthUser = Depends(get_current_user),
     session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
 ) -> DeviceListResponse:
+    now = _utcnow_naive()
+    cutoff = now - timedelta(seconds=settings.device_offline_after_seconds)
+
     stmt = select(Device, Zone).select_from(Device).join(Zone, isouter=True)
     count_stmt = select(func.count(Device.id)).select_from(Device).join(Zone, isouter=True)
 
@@ -79,12 +105,39 @@ def list_devices(
         stmt = stmt.where(Device.device_type == device_type)
         count_stmt = count_stmt.where(Device.device_type == device_type)
     if status_filter:
-        stmt = stmt.where(Device.status == status_filter)
-        count_stmt = count_stmt.where(Device.status == status_filter)
+        if status_filter == "online":
+            stmt = stmt.where(Device.last_seen_at.is_not(None), Device.last_seen_at >= cutoff)
+            count_stmt = count_stmt.where(
+                Device.last_seen_at.is_not(None),
+                Device.last_seen_at >= cutoff,
+            )
+        elif status_filter == "offline":
+            stmt = stmt.where((Device.last_seen_at.is_(None)) | (Device.last_seen_at < cutoff))
+            count_stmt = count_stmt.where(
+                (Device.last_seen_at.is_(None)) | (Device.last_seen_at < cutoff)
+            )
+        else:
+            stmt = stmt.where(Device.status == status_filter)
+            count_stmt = count_stmt.where(Device.status == status_filter)
 
     total = session.exec(count_stmt).one()
     rows = session.exec(stmt.order_by(Device.device_key).offset(offset).limit(limit)).all()
-    items = [_to_read(device, zone.zone_key if zone else None) for device, zone in rows]
+    items: list[DeviceRead] = []
+    changed = False
+    for device, zone in rows:
+        inferred = _infer_status(
+            last_seen_at=device.last_seen_at,
+            now=now,
+            offline_after_seconds=settings.device_offline_after_seconds,
+        )
+        if device.status != inferred:
+            device.status = inferred
+            session.add(device)
+            changed = True
+        items.append(_to_read(device, zone.zone_key if zone else None))
+
+    if changed:
+        session.commit()
 
     return DeviceListResponse(total=total, limit=limit, offset=offset, items=items)
 
@@ -126,6 +179,7 @@ def get_device(
     device_key: str,
     _user: AuthUser = Depends(get_current_user),
     session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
 ) -> DeviceRead:
     row = session.exec(
         select(Device, Zone).join(Zone, isouter=True).where(Device.device_key == device_key)
@@ -134,6 +188,16 @@ def get_device(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="device not found")
 
     device, zone = row
+    inferred = _infer_status(
+        last_seen_at=device.last_seen_at,
+        now=_utcnow_naive(),
+        offline_after_seconds=settings.device_offline_after_seconds,
+    )
+    if device.status != inferred:
+        device.status = inferred
+        session.add(device)
+        session.commit()
+        session.refresh(device)
     return _to_read(device, zone.zone_key if zone else None)
 
 
@@ -168,6 +232,27 @@ def update_device(
     if body.capabilities is not None:
         device.capabilities = body.capabilities
 
+    session.add(device)
+    session.commit()
+    session.refresh(device)
+    return _to_read(device, zone.zone_key if zone else None)
+
+
+@router.post("/{device_key}/touch")
+def touch_device(
+    device_key: str,
+    _user: AuthUser = Depends(require_roles("admin", "operator")),
+    session: Session = Depends(get_session),
+) -> DeviceRead:
+    row = session.exec(
+        select(Device, Zone).join(Zone, isouter=True).where(Device.device_key == device_key)
+    ).first()
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="device not found")
+
+    device, zone = row
+    device.last_seen_at = _utcnow_naive()
+    device.status = "online"
     session.add(device)
     session.commit()
     session.refresh(device)

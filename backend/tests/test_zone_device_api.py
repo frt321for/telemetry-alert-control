@@ -1,11 +1,12 @@
 import os
+from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from iot_platform.auth.password import hash_password
 from iot_platform.main import create_app
-from iot_platform.models import Role, User
+from iot_platform.models import Device, Role, User
 
 
 def test_zone_and_device_crud() -> None:
@@ -60,6 +61,24 @@ def test_zone_and_device_crud() -> None:
         assert resp.status_code == 200
         assert resp.json()["zone_key"] == "zone-1"
 
+        # touch 后应为 online
+        resp = client.post("/api/devices/dev-1/touch", headers=headers)
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "online"
+
+        # 人为将 last_seen_at 调成很久以前，再次读取应推断为 offline
+        engine = app.state.engine
+        with Session(engine) as session:
+            device = session.exec(select(Device).where(Device.device_key == "dev-1")).one()
+            device.last_seen_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(seconds=999)
+            device.status = "online"
+            session.add(device)
+            session.commit()
+
+        resp = client.get("/api/devices/dev-1", headers=headers)
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "offline"
+
         # 设备列表（过滤 + 分页）
         resp = client.get("/api/devices?zone_key=zone-1&limit=10&offset=0", headers=headers)
         assert resp.status_code == 200
@@ -68,7 +87,6 @@ def test_zone_and_device_crud() -> None:
         assert any(d["device_key"] == "dev-1" for d in body["items"])
 
         # viewer 无权创建 Zone
-        engine = app.state.engine
         with Session(engine) as session:
             viewer_role = session.exec(select(Role).where(Role.name == "viewer")).one()
             assert viewer_role.id is not None
@@ -95,4 +113,3 @@ def test_zone_and_device_crud() -> None:
             headers=viewer_headers,
         )
         assert resp.status_code == 403
-
