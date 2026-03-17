@@ -7,6 +7,7 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session
 
 from iot_platform.settings import Settings
+from iot_platform.tsdb.influx import InfluxService
 
 
 def get_settings(request: Request) -> Settings:
@@ -21,4 +22,8 @@ def get_session(request: Request) -> Iterator[Session]:
     engine = get_engine(request)
     with Session(engine) as session:
         yield session
+
+
+def get_influx(request: Request) -> InfluxService | None:
+    return getattr(request.app.state, "influx", None)
 

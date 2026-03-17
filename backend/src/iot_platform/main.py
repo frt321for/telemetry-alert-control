@@ -1,25 +1,38 @@
 from __future__ import annotations
 
+import structlog
 from fastapi import FastAPI
 from sqlmodel import Session, SQLModel
 
 from iot_platform.api.routers.auth import router as auth_router
 from iot_platform.api.routers.control import router as control_router
+from iot_platform.api.routers.health import router as health_router
 from iot_platform.auth.bootstrap import ensure_bootstrap
 from iot_platform.db.engine import create_db_engine
 from iot_platform.logging import configure_logging
 from iot_platform.settings import Settings
+from iot_platform.tsdb.influx import InfluxService
 
 
 def create_app() -> FastAPI:
     settings = Settings()
     configure_logging(settings.log_level)
+    log = structlog.get_logger(__name__)
 
     engine = create_db_engine(settings.database_url)
+    influx: InfluxService | None = None
+    if settings.influx_url and settings.influx_token:
+        influx = InfluxService(
+            url=settings.influx_url,
+            token=settings.influx_token,
+            org=settings.influx_org,
+            bucket=settings.influx_bucket,
+        )
 
     app = FastAPI(title="IoT Platform MVP")
     app.state.settings = settings
     app.state.engine = engine
+    app.state.influx = influx
 
     @app.on_event("startup")
     def _startup() -> None:
@@ -29,12 +42,29 @@ def create_app() -> FastAPI:
         with Session(engine) as session:
             ensure_bootstrap(session, settings)
 
+        if influx is None:
+            log.info("influx.skip", reason="not_configured")
+        else:
+            log.info(
+                "influx.health",
+                ok=influx.health(),
+                url=influx.url,
+                org=influx.org,
+                bucket=influx.bucket,
+            )
+
+    @app.on_event("shutdown")
+    def _shutdown() -> None:
+        if influx is not None:
+            influx.close()
+
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
     app.include_router(auth_router)
     app.include_router(control_router)
+    app.include_router(health_router)
 
     return app
 

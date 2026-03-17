@@ -16,9 +16,13 @@ class Settings(BaseSettings):
     database_url: str = Field(default="sqlite:///./iot_platform.db", alias="DATABASE_URL")
     db_auto_create: bool = Field(default=False, alias="DB_AUTO_CREATE")
 
+    influx_url: str | None = Field(default=None, alias="INFLUX_URL")
+    influx_org: str = Field(default="iot", alias="INFLUX_ORG")
+    influx_bucket: str = Field(default="telemetry", alias="INFLUX_BUCKET")
+    influx_token: str | None = Field(default=None, alias="INFLUX_TOKEN")
+
     jwt_secret: str = Field(default="change_me", alias="JWT_SECRET")
     jwt_expires_minutes: int = Field(default=120, alias="JWT_EXPIRES_MINUTES")
 
     bootstrap_admin_username: str = Field(default="admin", alias="BOOTSTRAP_ADMIN_USERNAME")
     bootstrap_admin_password: str = Field(default="admin123", alias="BOOTSTRAP_ADMIN_PASSWORD")
-
