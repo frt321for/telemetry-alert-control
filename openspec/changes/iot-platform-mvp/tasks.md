@@ -16,7 +16,7 @@
 
 - [x] 3.1 初始化 FastAPI 应用、健康检查与结构化日志
 - [x] 3.2 建立 Postgres 数据模型（Zone/Device/User/Role/ControlLog/Alert）与 Alembic 迁移
-- [ ] 3.3 建立 InfluxDB 客户端封装与连接健康检查（失败时降级不崩溃）
+- [x] 3.3 建立 InfluxDB 客户端封装与连接健康检查（失败时降级不崩溃）
 
 ## 4. 鉴权与RBAC
 
