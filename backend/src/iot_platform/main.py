@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import structlog
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, SQLModel
 
 from iot_platform.api.routers.auth import router as auth_router
@@ -35,6 +36,16 @@ def create_app() -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.influx = influx
+
+    origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+    if origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins if origins != ["*"] else ["*"],
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
 
     @app.on_event("startup")
     def _startup() -> None:

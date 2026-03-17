@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     database_url: str = Field(default="sqlite:///./iot_platform.db", alias="DATABASE_URL")
     db_auto_create: bool = Field(default=False, alias="DB_AUTO_CREATE")
 
+    cors_origins: str = Field(
+        default="http://localhost:3000,http://127.0.0.1:3000",
+        alias="CORS_ORIGINS",
+    )
+
     influx_url: str | None = Field(default=None, alias="INFLUX_URL")
     influx_org: str = Field(default="iot", alias="INFLUX_ORG")
     influx_bucket: str = Field(default="telemetry", alias="INFLUX_BUCKET")
