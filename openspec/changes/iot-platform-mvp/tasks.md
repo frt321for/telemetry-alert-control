@@ -1,28 +1,28 @@
 ## 1. 项目基线与工具链
 
-- [ ] 1.1 建立仓库基础目录结构（`backend/`、`web/`、`infra/`、`docs/`）
-- [ ] 1.2 配置 Python 项目骨架：`pyproject.toml` + `uv` 工作流 + `ruff` + `pytest`
-- [ ] 1.3 配置 Web 项目骨架：Next.js + TypeScript + `pnpm` + lint/format
-- [ ] 1.4 补齐统一配置加载（本地 `.env` + 示例 `.env.example`，不提交敏感信息）
+- [x] 1.1 建立仓库基础目录结构（`backend/`、`web/`、`infra/`、`docs/`）
+- [x] 1.2 配置 Python 项目骨架：`pyproject.toml` + `uv` 工作流 + `ruff` + `pytest`
+- [x] 1.3 配置 Web 项目骨架：Next.js + TypeScript + `pnpm` + lint/format
+- [x] 1.4 补齐统一配置加载（本地 `.env` + 示例 `.env.example`，不提交敏感信息）
 
 ## 2. 服务器基础设施（乞丐版）
 
-- [ ] 2.1 编写服务器侧 `docker compose`：EMQX/Postgres/InfluxDB/Redis（端口仅绑定 `127.0.0.1`）
-- [ ] 2.2 为各容器添加资源限制与默认推荐预算（CPU/内存），并记录可调参数
-- [ ] 2.3 配置 InfluxDB 初始化（org/bucket/token）与 Telemetry 默认 24h 留存
-- [ ] 2.4 输出联调文档：SSH 隧道端口映射表与示例命令（本地偏移端口）
+- [x] 2.1 编写服务器侧 `docker compose`：EMQX/Postgres/InfluxDB/Redis（端口仅绑定 `127.0.0.1`）
+- [x] 2.2 为各容器添加资源限制与默认推荐预算（CPU/内存），并记录可调参数
+- [x] 2.3 配置 InfluxDB 初始化（org/bucket/token）与 Telemetry 默认 24h 留存
+- [x] 2.4 输出联调文档：SSH 隧道端口映射表与示例命令（本地偏移端口）
 
 ## 3. 后端服务骨架（FastAPI）
 
-- [ ] 3.1 初始化 FastAPI 应用、健康检查与结构化日志
-- [ ] 3.2 建立 Postgres 数据模型（Zone/Device/User/Role/ControlLog/Alert）与 Alembic 迁移
+- [x] 3.1 初始化 FastAPI 应用、健康检查与结构化日志
+- [x] 3.2 建立 Postgres 数据模型（Zone/Device/User/Role/ControlLog/Alert）与 Alembic 迁移
 - [ ] 3.3 建立 InfluxDB 客户端封装与连接健康检查（失败时降级不崩溃）
 
 ## 4. 鉴权与RBAC
 
-- [ ] 4.1 实现用户名+密码登录签发 JWT（含过期时间）
-- [ ] 4.2 实现 RBAC 三角色权限校验（admin/operator/viewer）并覆盖关键接口
-- [ ] 4.3 实现初始化管理员机制（首次启动初始化或一次性命令）避免锁死
+- [x] 4.1 实现用户名+密码登录签发 JWT（含过期时间）
+- [x] 4.2 实现 RBAC 三角色权限校验（admin/operator/viewer）并覆盖关键接口
+- [x] 4.3 实现初始化管理员机制（首次启动初始化或一次性命令）避免锁死
 
 ## 5. 设备与区域管理
 
