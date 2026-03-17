@@ -10,7 +10,7 @@
 | Postgres | 5432 | 15432 | 业务数据 |
 | InfluxDB | 8086 | 18086 | Telemetry |
 | Redis | 6379 | 16379 | 幂等/短期状态 |
-| EMQX Dashboard（可选） | 18083 | 18083 | 仅调试用 |
+| EMQX Dashboard（可选） | 18083 | 18083 | 仅调试用（需在 `infra/server/compose.yml` 启用端口映射） |
 
 如本地端口冲突，可自行调整本地端口（表中的“本地端口”）。
 
