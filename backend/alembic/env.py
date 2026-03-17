@@ -21,9 +21,12 @@ if config.config_file_name is not None:
 
 def _get_database_url() -> str:
     url = os.environ.get("DATABASE_URL")
-    if not url:
-        raise RuntimeError("DATABASE_URL is required for Alembic migrations.")
-    return url
+    if url:
+        return url
+
+    from iot_platform.settings import Settings
+
+    return Settings().database_url
 
 
 target_metadata = SQLModel.metadata
