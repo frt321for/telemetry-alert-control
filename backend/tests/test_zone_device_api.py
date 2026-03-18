@@ -9,6 +9,10 @@ from iot_platform.main import create_app
 from iot_platform.models import Device, Role, User
 
 
+def _is_utc_time(value: str | None) -> bool:
+    return isinstance(value, str) and (value.endswith("Z") or value.endswith("+00:00"))
+
+
 def test_zone_and_device_crud() -> None:
     os.environ["DATABASE_URL"] = "sqlite://"
     os.environ["DB_AUTO_CREATE"] = "true"
@@ -65,6 +69,7 @@ def test_zone_and_device_crud() -> None:
         resp = client.post("/api/devices/dev-1/touch", headers=headers)
         assert resp.status_code == 200
         assert resp.json()["status"] == "online"
+        assert _is_utc_time(resp.json()["last_seen_at"])
 
         # 人为将 last_seen_at 调成很久以前，再次读取应推断为 offline
         engine = app.state.engine
@@ -78,6 +83,7 @@ def test_zone_and_device_crud() -> None:
         resp = client.get("/api/devices/dev-1", headers=headers)
         assert resp.status_code == 200
         assert resp.json()["status"] == "offline"
+        assert _is_utc_time(resp.json()["last_seen_at"])
 
         # 设备列表（过滤 + 分页）
         resp = client.get("/api/devices?zone_key=zone-1&limit=10&offset=0", headers=headers)

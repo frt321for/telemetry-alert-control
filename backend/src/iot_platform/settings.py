@@ -28,6 +28,15 @@ class Settings(BaseSettings):
 
     device_offline_after_seconds: int = Field(default=120, alias="DEVICE_OFFLINE_AFTER_SECONDS")
 
+    mqtt_enabled: bool = Field(default=False, alias="MQTT_ENABLED")
+    mqtt_host: str = Field(default="127.0.0.1", alias="MQTT_HOST")
+    mqtt_port: int = Field(default=1883, alias="MQTT_PORT")
+    mqtt_username: str | None = Field(default=None, alias="MQTT_USERNAME")
+    mqtt_password: str | None = Field(default=None, alias="MQTT_PASSWORD")
+
+    control_ack_timeout_ms: int = Field(default=1500, alias="CONTROL_ACK_TIMEOUT_MS")
+    control_max_attempts: int = Field(default=3, alias="CONTROL_MAX_ATTEMPTS")
+
     jwt_secret: str = Field(default="change_me", alias="JWT_SECRET")
     jwt_expires_minutes: int = Field(default=120, alias="JWT_EXPIRES_MINUTES")
 

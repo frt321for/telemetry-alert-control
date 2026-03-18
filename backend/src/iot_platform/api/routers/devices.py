@@ -10,7 +10,9 @@ from sqlmodel import Session, select
 from iot_platform.api.deps import get_session, get_settings
 from iot_platform.auth.deps import get_current_user, require_roles
 from iot_platform.auth.models import AuthUser
+from iot_platform.alerts import ensure_device_offline_alert
 from iot_platform.models import Device, Zone
+from iot_platform.models._time import ensure_utc
 from iot_platform.settings import Settings
 
 router = APIRouter(prefix="/api/devices", tags=["devices"])
@@ -55,7 +57,7 @@ def _to_read(device: Device, zone_key: str | None) -> DeviceRead:
         device_type=device.device_type,
         zone_key=zone_key,
         status=device.status,
-        last_seen_at=device.last_seen_at,
+        last_seen_at=ensure_utc(device.last_seen_at),
         capabilities=device.capabilities,
     )
 
@@ -131,9 +133,12 @@ def list_devices(
             offline_after_seconds=settings.device_offline_after_seconds,
         )
         if device.status != inferred:
+            prev = device.status
             device.status = inferred
             session.add(device)
             changed = True
+            if inferred == "offline" and prev != "offline":
+                ensure_device_offline_alert(session, device=device)
         items.append(_to_read(device, zone.zone_key if zone else None))
 
     if changed:
@@ -194,7 +199,10 @@ def get_device(
         offline_after_seconds=settings.device_offline_after_seconds,
     )
     if device.status != inferred:
+        prev = device.status
         device.status = inferred
+        if inferred == "offline" and prev != "offline":
+            ensure_device_offline_alert(session, device=device)
         session.add(device)
         session.commit()
         session.refresh(device)

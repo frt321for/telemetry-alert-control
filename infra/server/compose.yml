@@ -1,6 +1,7 @@
 services:
   emqx:
-    image: emqx/emqx:5
+    # 注意：Docker Hub 上 `emqx` 与 `emqx/emqx` 是两个仓库；`5` 这个 tag 在 `emqx:5` 上可用。
+    image: emqx:5
     container_name: iot-emqx
     restart: unless-stopped
     environment:
